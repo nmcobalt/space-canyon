@@ -1,5 +1,6 @@
 import { idle, type Controls } from "./core/flight";
 import { clamp, ease } from "./core/noise";
+import { KEY_JOBS, namesOf, plain, readKeys, turnRound, USUAL, type KeyJob, type Keys } from "./keys";
 import { HANDHELD } from "./device";
 import { axisOf, curve, deadOf, guess, hatOf, isDown, isStick, load, rollsOf, save, speedOf, type Device, type Setup } from "./stick";
 import { Tilt } from "./tilt";
@@ -18,13 +19,13 @@ export class Input {
   readonly look = { x: 0, y: 0 };
   /** On: stick back lifts the nose, as in a plane. For the gamepad and the joystick. */
   invert = localStorage.getItem("stickBack") !== "down";
-  /** The same for the keys, where W is up unless the pilot wants it otherwise: then S is. */
-  private keysBack = localStorage.getItem("keysBack") === "up";
+  /** Which key does what in flight. */
+  binds = readKeys(localStorage.getItem("keyboard"));
   /** The same for the stick on the screen, where up is up unless the pilot wants it otherwise. */
   private touchBack = localStorage.getItem("touchBack") === "up";
   padName = "";
   usingPad = false;
-  /** W A S D steered last. With a joystick, too, some keys are pressed, such as I: they do not count. */
+  /** The keys for that steered last. With a joystick, too, some keys are pressed, such as I: they do not count. */
   private byKeys = true;
   private onScreen = false;
   /** The phone itself as the stick, instead of thumb and arrows. It wants to know how the `ship` lies. */
@@ -57,11 +58,15 @@ export class Input {
   private ky = 0;
 
   constructor() {
+    // For a day the keys could only be turned round.
+    if (localStorage.getItem("keysBack") === "up") this.setKeys(turnRound(this.binds));
+    localStorage.removeItem("keysBack");
     this.usingTouch = HANDHELD;
     window.addEventListener("keydown", (e) => {
       // A slider has its own use for the arrows.
       if (e.ctrlKey || e.metaKey || e.altKey || (e.target instanceof HTMLInputElement && e.code !== "Escape")) return;
-      if (/^Arrow/.test(e.code) || (e.code === "Space" && !(e.target instanceof HTMLButtonElement))) e.preventDefault();
+      const job = KEY_JOBS.find((j) => this.binds[j.job] === plain(e.code))?.job;
+      if (/^Arrow/.test(e.code) || (e.code === "Space" && !(e.target instanceof HTMLButtonElement)) || (job && this.flying)) e.preventDefault();
       // A key still held from flying must not press a menu button.
       if (e.repeat) {
         if (/^Arrow/.test(e.code)) this.pressed.push(ARROWS[e.code]!);
@@ -69,10 +74,11 @@ export class Input {
         return;
       }
       this.keys.add(e.code);
-      if (/^Key[WASD]$/.test(e.code)) this.byKeys = true;
+      if (job === "noseUp" || job === "noseDown" || job === "left" || job === "right") this.byKeys = true;
       this.usingPad = this.usingStick = this.usingTouch = false;
       const menu: Record<string, MenuKey> = { Escape: "pause", KeyP: "pause", KeyI: "invert", KeyM: "mute", KeyN: "other", KeyC: "course", KeyH: "hangar", KeyG: "map", ...ARROWS };
-      const m = menu[e.code];
+      // In flight a key does what the pilot has put on it, and nothing else.
+      const m = !this.flying || !job ? menu[e.code] : undefined;
       if (m) this.pressed.push(m);
     });
     window.addEventListener("keyup", (e) => this.keys.delete(e.code));
@@ -109,9 +115,19 @@ export class Input {
     return this.byKeys && !this.onScreen;
   }
 
-  /** Whether the stick that is in use, or the key S, lifts the nose when it is pulled back. */
+  setKeys(keys: Keys): void {
+    this.binds = keys;
+    localStorage.setItem("keyboard", JSON.stringify(keys));
+  }
+
+  /** What stands on the keys of these jobs. */
+  keyOf(...jobs: KeyJob[]): string {
+    return namesOf(this.binds, jobs);
+  }
+
+  /** Whether the stick that is in use lifts the nose when it is pulled back. */
   get back(): boolean {
-    return this.byMotion ? this.tilt.back : this.onScreen ? this.touchBack : this.keyed ? this.keysBack : this.invert;
+    return this.byMotion ? this.tilt.back : this.onScreen ? this.touchBack : this.invert;
   }
 
   toggleInvert(): void {
@@ -125,8 +141,7 @@ export class Input {
       return;
     }
     if (this.keyed) {
-      this.keysBack = !this.keysBack;
-      localStorage.setItem("keysBack", this.keysBack ? "up" : "down");
+      this.setKeys(turnRound(this.binds));
       return;
     }
     this.invert = !this.invert;
@@ -159,24 +174,26 @@ export class Input {
   }
 
   poll(dt: number): void {
-    const k = (...codes: string[]): number => (codes.some((c) => this.keys.has(c)) ? 1 : 0);
+    // On the map the usual ones zoom, whatever they do in flight.
+    const binds = this.flying ? this.binds : USUAL;
+    const k = (job: KeyJob): number => (this.keys.has(binds[job]) || (binds[job] === "ShiftLeft" && this.keys.has("ShiftRight")) ? 1 : 0);
     // A key is all or nothing, so it is eased in like a stick.
-    const arrows = [k("ArrowRight") - k("ArrowLeft"), k("ArrowUp") - k("ArrowDown")] as const;
-    const x = k("KeyD") - k("KeyA");
-    const y = k("KeyS") - k("KeyW");
-    let looks = k("ShiftLeft", "ShiftRight") > 0;
+    const arrows = [k("slideRight") - k("slideLeft"), k("slideUp") - k("slideDown")] as const;
+    const x = k("right") - k("left");
+    const y = k("noseUp") - k("noseDown");
+    let looks = k("look") > 0;
     this.kx += (x - this.kx) * ease(dt, x ? 0.14 : 0.06);
     this.ky += (y - this.ky) * ease(dt, y ? 0.14 : 0.06);
 
     const c = this.controls;
     let yaw = this.kx;
-    let up = this.keysBack ? this.ky : -this.ky;
-    c.roll = k("KeyE") - k("KeyQ");
-    c.throttle = k("KeyR");
-    c.brake = k("KeyF");
-    c.boost = this.keys.has("Space");
-    c.fire = this.trigger || this.keys.has("KeyX");
-    c.flare = this.keys.has("KeyV");
+    let up = this.ky;
+    c.roll = k("rollRight") - k("rollLeft");
+    c.throttle = k("faster");
+    c.brake = k("slower");
+    c.boost = k("boost") > 0;
+    c.fire = this.trigger || k("fire") > 0;
+    c.flare = k("flare") > 0;
     this.look.x = this.look.y = 0;
     this.touch.show(this.flying && this.onScreen);
     if (this.onScreen) {

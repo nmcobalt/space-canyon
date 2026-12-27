@@ -20,7 +20,7 @@ A keyboard and mouse, a gamepad, a joystick, or a phone or tablet. Connect a gam
 
 | Gamepad | Keyboard | |
 | --- | --- | --- |
-| Left stick | W A S D | Steer. Stick back lifts the nose, as in a plane; Y turns that round. On the keyboard W lifts it, and I turns that round. The menu has a button for it too |
+| Left stick | W A S D | Steer. Stick back lifts the nose, as in a plane; Y turns that round. On the keyboard W lifts it, and I lets the two keys change places. The menu has a button for it too |
 | RT / LT | R / F | Faster / slower. Let go, and the ship keeps its speed |
 | A | Space | Boost |
 | X | Left click or X | Laser |
@@ -37,6 +37,8 @@ In the menu: Enter or A flies, H or LB is the hangar, G or RB the galaxy map, C 
 Hold it on its side: upright the flight waits. The left thumb steers from wherever it comes down, the right one has the buttons: faster and slower, flares, boost, fire. The round arrows at the edges roll the ship. Or the phone is the stick itself: the menu has a button for that, and then thumb and arrows are gone. Turned like a steering wheel the ship leans with it and flies a curve; with its top edge towards the pilot the nose goes up, away from them it goes down, or the other way round; and however it is held when the flight goes on is straight ahead. That comes from the gyroscope, or from the weight of the phone where there is none. If the browser keeps its motion sensors to itself, the buttons stay. Thumb up lifts the nose, and the menu can turn that round. On the map tap a star, drag to turn and use two fingers to zoom.
 
 There all ships are a third slower, and rock costs half. The world is drawn with fewer pixels than the screen has, a shorter view and coarser shadows and clouds, without the canyon mirrored in the water, and nothing stands outside the canyon: no rocks on its edge, no city on the skin of the ship (`bare` in `src/core/world.ts`). If the phone still cannot keep up, more of the pixels go. The hologram is laid over all that with every pixel of the screen, so it stays sharp. An iPhone does not let a page fill the screen: "Add to Home Screen" does. Older iPhones and iPads may have no music, because they cannot read Ogg files.
+
+These are the usual keys. "Change the keys" in the menu puts everything the ship does on the ones you like: choose what to change, press the key. If something else was on it, the two change places. Esc and the keys of the menus stay as they are.
 
 For a joystick with a throttle lever choose "Set up the joystick" in the menu. It asks for one axis after another, and each can have its own dead zone.
 

@@ -24,6 +24,8 @@ import { View } from "./render/view";
 import { Shop } from "./shop";
 import { Chart, type Trip } from "./chart";
 import { Rig } from "./rig";
+import { Binds } from "./binds";
+import { learn } from "./keys";
 
 const STEP = 1 / 120;
 type Earning = "way" | "doors" | "tunnels" | "turrets" | "enemies" | "core";
@@ -144,15 +146,18 @@ const earn = (what: Earning, plain: number): void => {
   keep();
 };
 
-const KEYS: [string, string, string][] = [
-  ["Left stick", "W A S D", "Steer"],
-  ["RT / LT", "R / F", "Faster / slower. Let go, and the ship keeps its speed"],
-  ["A", "Space", "Boost"],
-  ["X", "Left click or X", "Laser"],
-  ["B", "V", "Flares against missiles, hold for many"],
-  ["LB / RB", "Q / E", "Roll, all the way round"],
-  ["Right stick", "Arrows", "Small thrusters: slide to the sides, up and down"],
-  ["Right stick pressed", "Shift + arrows", "Look around"],
+/** What is on which button of the gamepad, on which key, and what it does. */
+type Rows = [string, string, string][];
+
+const courseKeys = (): Rows => [
+  ["Left stick", input.keyOf("noseUp", "noseDown", "left", "right"), "Steer"],
+  ["RT / LT", input.keyOf("faster", "slower"), "Faster / slower. Let go, and the ship keeps its speed"],
+  ["A", input.keyOf("boost"), "Boost"],
+  ["X", `Left click or ${input.keyOf("fire")}`, "Laser"],
+  ["B", input.keyOf("flare"), "Flares against missiles, hold for many"],
+  ["LB / RB", input.keyOf("rollLeft", "rollRight"), "Roll, all the way round"],
+  ["Right stick", input.keyOf("slideUp", "slideDown", "slideLeft", "slideRight"), "Small thrusters: slide to the sides, up and down"],
+  ["Right stick pressed", `${input.keyOf("look")} + ${input.keyOf("slideUp", "slideDown", "slideLeft", "slideRight")}`, "Look around"],
   ["Start", "Esc", "Pause"],
 ];
 
@@ -173,17 +178,17 @@ const TOUCH: [string, string][] = [
 ];
 
 /** The same for a joystick. What it has no button for stays on the keyboard. */
-const stickKeys = (): typeof KEYS => {
+const stickKeys = (): Rows => {
   const { setup } = input;
   const button = (job: "fire" | "boost" | "flare" | "pause", spare: string): string => (setup[job] ? `Button ${setup[job].button + 1}` : spare);
   const rows: [string, string][] = [
     ["Stick", rollsOf(setup) ? "Roll, and nose up or down" : "Steer"],
     ["Twist", rollsOf(setup) ? "Turn" : "Roll, all the way round"],
     ["Lever", "Speed. In the middle: cruise"],
-    [button("boost", "Space"), "Boost"],
-    [button("fire", "X"), "Laser"],
-    [button("flare", "V"), "Flares against missiles, hold for many"],
-    ["Hat", "Small thrusters: slide to the sides, up and down. With Shift: look around"],
+    [button("boost", input.keyOf("boost")), "Boost"],
+    [button("fire", input.keyOf("fire")), "Laser"],
+    [button("flare", input.keyOf("flare")), "Flares against missiles, hold for many"],
+    ["Hat", `Small thrusters: slide to the sides, up and down. With ${input.keyOf("look")}: look around`],
     [button("pause", "Esc"), "Pause"],
   ];
   return rows.map(([where, what]) => [where, where, what]);
@@ -261,13 +266,14 @@ const showMenu = (): void => {
 
 /** What every menu ends with: the two settings, and what is on which button. */
 const keysOf = (pad: boolean): void => {
-  label(el<HTMLButtonElement>("invert"), input.keyed ? (input.back ? "S: nose up, W: down" : "W: nose up, S: down") : !input.usingTouch ? (input.back ? "Stick back: nose up" : "Stick back: nose down") : input.byMotion ? (input.back ? "Top edge towards you: nose up" : "Top edge towards you: nose down") : input.back ? "Thumb down: nose up" : "Thumb up: nose up", pad ? "Y" : "I");
+  label(el<HTMLButtonElement>("invert"), input.keyed ? `${input.keyOf("noseUp")}: nose up, ${input.keyOf("noseDown")}: down` : !input.usingTouch ? (input.back ? "Stick back: nose up" : "Stick back: nose down") : input.byMotion ? (input.back ? "Top edge towards you: nose up" : "Top edge towards you: nose down") : input.back ? "Thumb down: nose up" : "Thumb up: nose up", pad ? "Y" : "I");
   label(el<HTMLButtonElement>("mute"), sound.muted ? "Sound: off" : mode === "paused" && score.now ? `Sound: on, playing "${score.now.replaceAll("-", " ")}"` : "Sound: on", pad ? "Back" : "M");
   el("joystick").hidden = !input.sticks.length;
+  el("keyboard").hidden = input.usingTouch;
   const lean = el<HTMLButtonElement>("lean");
   lean.hidden = !input.usingTouch || !window.isSecureContext;
   lean.textContent = input.byMotion ? "Fly by: moving the phone" : input.tilt.wanted ? "Fly by: buttons (this browser gives no motion sensor)" : "Fly by: buttons";
-  const keys: [string, string, string][] = input.usingTouch ? [...(input.byMotion ? MOTION : THUMBS), ...TOUCH].map(([a, b]) => [a!, a!, b!]) : !pad && (input.usingStick || input.sticks.length) ? stickKeys() : KEYS;
+  const keys: Rows = input.usingTouch ? [...(input.byMotion ? MOTION : THUMBS), ...TOUCH].map(([a, b]) => [a!, a!, b!]) : !pad && (input.usingStick || input.sticks.length) ? stickKeys() : courseKeys();
   el("keys").replaceChildren(
     ...keys.filter((k) => pad || k[1]).flatMap(([p, k, what]) => [
       Object.assign(document.createElement("dt"), { textContent: pad ? p : k }),
@@ -340,7 +346,7 @@ const change = (): void => {
 const flip = (what: "invert" | "mute"): void => {
   if (what === "invert") input.toggleInvert();
   else sound.toggle();
-  if (mode === "playing") view.hud.say(what === "mute" ? (sound.muted ? "SOUND OFF" : "SOUND ON") : input.keyed ? (input.back ? "S: NOSE UP" : "W: NOSE UP") : input.back ? "STICK BACK: NOSE UP" : "STICK BACK: NOSE DOWN", "info");
+  if (mode === "playing") view.hud.say(what === "mute" ? (sound.muted ? "SOUND OFF" : "SOUND ON") : input.keyed ? `${input.keyOf("noseUp").toUpperCase()}: NOSE UP` : input.back ? "STICK BACK: NOSE UP" : "STICK BACK: NOSE DOWN", "info");
   else showMenu();
 };
 
@@ -435,6 +441,10 @@ el("lean").addEventListener("click", () => {
 el("mute").addEventListener("click", () => flip("mute"));
 const rig = new Rig(input, () => showMenu());
 el("joystick").addEventListener("click", () => rig.start());
+const binds = new Binds(input, () => showMenu());
+el("keyboard").addEventListener("click", () => binds.start());
+// What stands on the keys here, as soon as the browser tells.
+void learn().then(() => mode !== "playing" && showMenu());
 window.addEventListener("resize", () => view.resize());
 window.addEventListener("pointerdown", () => sound.wake());
 window.addEventListener("keydown", () => sound.wake());
@@ -609,7 +619,7 @@ const advance = (dt: number, by?: Autopilot): void => {
   sound.missile(dt, mode === "playing" && flight.alive ? next?.left : undefined, side.x);
   const door = flight.world.doorAfter(-flight.pos.z, 700);
   if (door?.closing && flight.alive) sound.horn(dt, door.gap / door.open, mode === "playing" ? 1 : 0);
-  view.hud.flareKey = input.usingTouch ? "PRESS" : input.usingPad ? "B" : input.usingStick && input.setup.flare ? `BUTTON ${input.setup.flare.button + 1}` : "V";
+  view.hud.flareKey = input.usingTouch ? "PRESS" : input.usingPad ? "B" : input.usingStick && input.setup.flare ? `BUTTON ${input.setup.flare.button + 1}` : input.keyOf("flare").toUpperCase();
   view.render(mode === "paused" ? 0 : dt, flight, pos, quat, input.look, mode === "title" || mode === "won" ? -1 : mark, hunt, battery, cordon, rwr, missiles, t);
   if (view.switched && mode === "playing") sound.lamps(view.lamps);
 };
@@ -657,6 +667,7 @@ const tick = (dt: number): void => {
     // What is pressed there is meant for that window.
     keys = [];
   }
+  if (binds.open) keys = [];
   if (keys.length) sound.wake();
   // Somebody still shooting as the ship is lost must not land on another course: X is both.
   const early = mode === "over" && overFor < 2.6;

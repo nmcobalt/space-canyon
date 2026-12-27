@@ -50,10 +50,20 @@
         <div class="settings">
           <button id="invert" type="button"></button>
           <button id="mute" type="button"></button>
+          <button id="keyboard" type="button">Change the keys</button>
           <button id="joystick" type="button">Set up the joystick</button>
         </div>
       </div>
     </main>
+    <dialog id="binds" aria-labelledby="binds-title">
+      <h2 id="binds-title">Keyboard</h2>
+      <p id="binds-say" role="status"></p>
+      <ul id="binds-rows"></ul>
+      <div class="actions">
+        <button id="binds-done" class="take" type="button">Done</button>
+        <button id="binds-usual" type="button">Back to the usual keys</button>
+      </div>
+    </dialog>
     <dialog id="rig" aria-labelledby="rig-title">
       <h2 id="rig-title">Joystick</h2>
       <p id="rig-say" role="status"></p>
