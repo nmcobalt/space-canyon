@@ -16,12 +16,16 @@ const PAD = 0.12;
 export class Input {
   readonly controls: Controls = { ...idle(), crawls: true };
   readonly look = { x: 0, y: 0 };
-  /** On: stick back lifts the nose, as in a plane. For the gamepad and the joystick: on the keyboard up is always up. */
+  /** On: stick back lifts the nose, as in a plane. For the gamepad and the joystick. */
   invert = localStorage.getItem("stickBack") !== "down";
+  /** The same for the keys, where W is up unless the pilot wants it otherwise: then S is. */
+  private keysBack = localStorage.getItem("keysBack") === "up";
   /** The same for the stick on the screen, where up is up unless the pilot wants it otherwise. */
   private touchBack = localStorage.getItem("touchBack") === "up";
   padName = "";
   usingPad = false;
+  /** W A S D steered last. With a joystick, too, some keys are pressed, such as I: they do not count. */
+  private byKeys = true;
   private onScreen = false;
   /** The phone itself as the stick, instead of thumb and arrows. It wants to know how the `ship` lies. */
   readonly tilt = new Tilt();
@@ -65,6 +69,7 @@ export class Input {
         return;
       }
       this.keys.add(e.code);
+      if (/^Key[WASD]$/.test(e.code)) this.byKeys = true;
       this.usingPad = this.usingStick = this.usingTouch = false;
       const menu: Record<string, MenuKey> = { Escape: "pause", KeyP: "pause", KeyI: "invert", KeyM: "mute", KeyN: "other", KeyC: "course", KeyH: "hangar", KeyG: "map", ...ARROWS };
       const m = menu[e.code];
@@ -99,9 +104,14 @@ export class Input {
     return this.onScreen && window.isSecureContext && this.tilt.wanted && !this.tilt.silent;
   }
 
-  /** Whether the stick that is in use lifts the nose when it is pulled back. */
+  /** The keyboard steers, and neither pad nor joystick nor fingers. */
+  get keyed(): boolean {
+    return this.byKeys && !this.onScreen;
+  }
+
+  /** Whether the stick that is in use, or the key S, lifts the nose when it is pulled back. */
   get back(): boolean {
-    return this.byMotion ? this.tilt.back : this.onScreen ? this.touchBack : this.invert;
+    return this.byMotion ? this.tilt.back : this.onScreen ? this.touchBack : this.keyed ? this.keysBack : this.invert;
   }
 
   toggleInvert(): void {
@@ -112,6 +122,11 @@ export class Input {
     if (this.onScreen) {
       this.touchBack = !this.touchBack;
       localStorage.setItem("touchBack", this.touchBack ? "up" : "down");
+      return;
+    }
+    if (this.keyed) {
+      this.keysBack = !this.keysBack;
+      localStorage.setItem("keysBack", this.keysBack ? "up" : "down");
       return;
     }
     this.invert = !this.invert;
@@ -155,7 +170,7 @@ export class Input {
 
     const c = this.controls;
     let yaw = this.kx;
-    let up = -this.ky;
+    let up = this.keysBack ? this.ky : -this.ky;
     c.roll = k("KeyE") - k("KeyQ");
     c.throttle = k("KeyR");
     c.brake = k("KeyF");
@@ -208,7 +223,7 @@ export class Input {
       looks ||= !!now[11];
       if (px || py || now.some(Boolean)) {
         this.usingPad = true;
-        this.usingStick = this.usingTouch = false;
+        this.usingStick = this.usingTouch = this.byKeys = false;
       }
       const menu: [number, MenuKey][] = [[0, "accept"], [1, "other"], [9, "pause"], [3, "invert"], [8, "back"], [2, "course"], [4, "prev"], [5, "next"], [12, "up"], [13, "down"], [14, "left"], [15, "right"]];
       for (const [i, m] of menu) if (now[i] && !this.was[i]) this.pressed.push(m);
@@ -248,7 +263,7 @@ export class Input {
       this.look.y = clamp(this.look.y + hat.y, -1, 1);
       if (side || back || Math.abs(stands - this.stood) > 0.1 || now.fire || now.boost || hat.x || hat.y) {
         this.usingStick = true;
-        this.usingPad = this.usingTouch = false;
+        this.usingPad = this.usingTouch = this.byKeys = false;
         this.stood = stands;
       }
       // In a menu the trigger is yes and the pause button goes back.

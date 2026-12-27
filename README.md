@@ -20,7 +20,7 @@ A keyboard and mouse, a gamepad, a joystick, or a phone or tablet. Connect a gam
 
 | Gamepad | Keyboard | |
 | --- | --- | --- |
-| Left stick | W A S D | Steer. Stick back lifts the nose, as in a plane; Y or I turns that round. On the keyboard up is up |
+| Left stick | W A S D | Steer. Stick back lifts the nose, as in a plane; Y turns that round. On the keyboard W lifts it, and I turns that round. The menu has a button for it too |
 | RT / LT | R / F | Faster / slower. Let go, and the ship keeps its speed |
 | A | Space | Boost |
 | X | Left click or X | Laser |

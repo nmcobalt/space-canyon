@@ -261,7 +261,7 @@ const showMenu = (): void => {
 
 /** What every menu ends with: the two settings, and what is on which button. */
 const keysOf = (pad: boolean): void => {
-  label(el<HTMLButtonElement>("invert"), !input.usingTouch ? (input.invert ? "Stick back: nose up" : "Stick back: nose down") : input.byMotion ? (input.back ? "Top edge towards you: nose up" : "Top edge towards you: nose down") : input.back ? "Thumb down: nose up" : "Thumb up: nose up", pad ? "Y" : "I");
+  label(el<HTMLButtonElement>("invert"), input.keyed ? (input.back ? "S: nose up, W: down" : "W: nose up, S: down") : !input.usingTouch ? (input.back ? "Stick back: nose up" : "Stick back: nose down") : input.byMotion ? (input.back ? "Top edge towards you: nose up" : "Top edge towards you: nose down") : input.back ? "Thumb down: nose up" : "Thumb up: nose up", pad ? "Y" : "I");
   label(el<HTMLButtonElement>("mute"), sound.muted ? "Sound: off" : mode === "paused" && score.now ? `Sound: on, playing "${score.now.replaceAll("-", " ")}"` : "Sound: on", pad ? "Back" : "M");
   el("joystick").hidden = !input.sticks.length;
   const lean = el<HTMLButtonElement>("lean");
@@ -340,7 +340,7 @@ const change = (): void => {
 const flip = (what: "invert" | "mute"): void => {
   if (what === "invert") input.toggleInvert();
   else sound.toggle();
-  if (mode === "playing") view.hud.say(what === "mute" ? (sound.muted ? "SOUND OFF" : "SOUND ON") : input.back ? "STICK BACK: NOSE UP" : "STICK BACK: NOSE DOWN", "info");
+  if (mode === "playing") view.hud.say(what === "mute" ? (sound.muted ? "SOUND OFF" : "SOUND ON") : input.keyed ? (input.back ? "S: NOSE UP" : "W: NOSE UP") : input.back ? "STICK BACK: NOSE UP" : "STICK BACK: NOSE DOWN", "info");
   else showMenu();
 };
 
@@ -635,12 +635,13 @@ const shooting = (): boolean => {
 
 /** What the menu was last written for. */
 let touched = false;
+let keyed = true;
 
 /** One turn of the game: what was pressed, then the flight. */
 const tick = (dt: number): void => {
   sound.playMusic(dt, score, moment(), mode === "playing" ? "flight" : mode === "paused" ? "paused" : "menu", shooting());
-  if (input.usingTouch !== touched) {
-    touched = input.usingTouch;
+  if (input.usingTouch !== touched || input.keyed !== keyed) {
+    [touched, keyed] = [input.usingTouch, input.keyed];
     if (mode !== "playing") showMenu();
   }
   // Upright there is no room for a cockpit: the flight waits until the phone is turned.
