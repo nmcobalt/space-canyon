@@ -1,0 +1,108 @@
+{
+  "drift": {
+    "start": 0,
+    "from": 8.736,
+    "to": 49.89437,
+    "bar": 3.42857
+  },
+  "star-map": {
+    "start": 9,
+    "from": 37.888,
+    "to": 79.8915,
+    "bar": 3
+  },
+  "canyon-cruise": {
+    "start": 0,
+    "from": 6.16533,
+    "to": 61.00263,
+    "bar": 2.28571
+  },
+  "the-deep": {
+    "start": 0,
+    "from": 2.06933,
+    "to": 82.07296,
+    "bar": 4
+  },
+  "dogfight": {
+    "start": 12,
+    "from": 16.352,
+    "to": 59.20896,
+    "bar": 1.71429,
+    "low": true
+  },
+  "broadside": {
+    "start": 11.2,
+    "from": 26.53867,
+    "to": 71.33871,
+    "bar": 1.6,
+    "low": true
+  },
+  "slot-run": {
+    "start": 19.53488,
+    "from": 21.45067,
+    "to": 66.09067,
+    "bar": 1.39535,
+    "low": true
+  },
+  "the-core": {
+    "start": 21,
+    "from": 26.016,
+    "to": 68.016,
+    "bar": 1.5
+  },
+  "locked-on": {
+    "start": 0,
+    "from": 14.00533,
+    "to": 78.00533,
+    "bar": 2,
+    "low": true
+  },
+  "neon-war": {
+    "start": 9.67742,
+    "from": 36.192,
+    "to": 78.77287,
+    "bar": 1.93548,
+    "low": true
+  },
+  "vector-hunt": {
+    "start": 15,
+    "from": 23.54133,
+    "to": 66.39858,
+    "bar": 2.14286,
+    "low": true
+  },
+  "light-wake": {
+    "start": 0,
+    "from": 29.96267,
+    "to": 77.96267,
+    "bar": 2,
+    "low": true
+  },
+  "redline": {
+    "start": 11.07692,
+    "from": 39.34933,
+    "to": 83.65704,
+    "bar": 1.84615,
+    "low": true
+  },
+  "zero-hour": {
+    "start": 6.66667,
+    "from": 14.18667,
+    "to": 60.87888,
+    "bar": 2.22222
+  },
+  "first-light": {
+    "start": 12.8,
+    "from": 21.33333,
+    "to": 89.6,
+    "bar": 2.13333,
+    "low": true
+  },
+  "afterlight": {
+    "start": 12.8,
+    "from": 21.33333,
+    "to": 89.6,
+    "bar": 2.13333,
+    "low": true
+  }
+}

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="color-scheme" content="dark" />
+    <title>Space Canyon</title>
+    <meta name="description" content="Fly a small ship from inside the cockpit, down canyons and through a giant spaceship, to the core at the end." />
+    <meta name="author" content="Νίκος Μαυρομάτης (Nick Mavromatis)" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%23e8a06a' d='M0 0h32v32H0z'/><path fill='%238f3524' d='M0 6l8 4 3 9 3 13H0zM32 4l-7 5-2 9-4 14h13z'/><path fill='%23121418' d='M16 12l7 6-7-2-7 2z'/></svg>" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <canvas id="view" aria-label="View from the cockpit"></canvas>
+    <div id="touch" hidden>
+      <div id="touch-pad"><div id="touch-stick"></div></div>
+      <button data-job="rollLeft" type="button" aria-label="Roll left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v6h6M5.6 11A7.4 7.4 0 1 1 6 16.5" /></svg></button>
+      <button data-job="rollRight" type="button" aria-label="Roll right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v6h-6M18.4 11A7.4 7.4 0 1 0 18 16.5" /></svg></button>
+      <button id="touch-pause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg></button>
+      <div class="arms">
+        <button data-job="faster" type="button" aria-label="Faster"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l7-7 7 7M5 19l7-7 7 7" /></svg></button>
+        <button data-job="slower" type="button" aria-label="Slower"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11.5l7 7 7-7M5 5l7 7 7-7" /></svg></button>
+        <button data-job="flare" type="button">Flares</button>
+        <button data-job="boost" type="button">Boost</button>
+        <button data-job="fire" type="button">Fire</button>
+      </div>
+    </div>
+    <div id="turn" role="status" hidden><p>Turn it on its side to fly</p></div>
+    <main id="menu" hidden>
+      <div class="panel">
+        <h1 id="title">Space Canyon</h1>
+        <p id="by">by <a href="https://www.nickmavromatis.gr/" target="_blank" rel="noopener" lang="el">Νίκος Μαυρομάτης</a></p>
+        <p id="place"></p>
+        <p id="line" role="status"></p>
+        <dl id="pay"></dl>
+        <div class="actions">
+          <button id="go" type="button"></button>
+          <button id="other" type="button"></button>
+          <button id="course" type="button"></button>
+          <button id="lean" type="button" hidden></button>
+          <button id="shop" type="button"></button>
+          <button id="galaxy" type="button"></button>
+        </div>
+        <dl id="keys"></dl>
+        <div class="settings">
+          <button id="invert" type="button"></button>
+          <button id="mute" type="button"></button>
+          <button id="joystick" type="button">Set up the joystick</button>
+        </div>
+      </div>
+    </main>
+    <dialog id="rig" aria-labelledby="rig-title">
+      <h2 id="rig-title">Joystick</h2>
+      <p id="rig-say" role="status"></p>
+      <ul id="rig-rows"></ul>
+      <div class="actions">
+        <button id="rig-centre" type="button">Centre the stick</button>
+        <button id="rig-rolls" type="button"></button>
+      </div>
+      <div class="actions">
+        <button id="rig-done" class="take" type="button">Done</button>
+        <button id="rig-skip" type="button">Skip this one</button>
+        <button id="rig-start" type="button">Start over</button>
+      </div>
+    </dialog>
+    <section id="hangar" class="deck" aria-labelledby="hangar-title" hidden>
+      <div class="stock">
+        <h1 id="hangar-title">Hangar</h1>
+        <div class="row"><p id="wallet" class="wallet" role="status"></p><kbd id="tabkeys"></kbd></div>
+        <div id="tabs" role="tablist" aria-label="What to look at"></div>
+        <div id="items" class="items" role="tabpanel"></div>
+        <button id="leave" class="back" type="button"></button>
+      </div>
+      <div class="sheet">
+        <h2 id="name"></h2>
+        <p id="about"></p>
+        <p id="slots"></p>
+        <div id="load">
+          <div class="row"><span>Weight</span><span id="tonnes"></span></div>
+          <div id="shares" aria-hidden="true"></div>
+          <div id="legend"></div>
+        </div>
+        <dl id="stats"></dl>
+        <div class="deal">
+          <button id="drop" type="button" hidden></button>
+          <button id="take" class="take" type="button"></button>
+        </div>
+      </div>
+    </section>
+    <section id="chart" class="deck" aria-labelledby="chart-title" hidden>
+      <div id="labels" aria-hidden="true"></div>
+      <div class="stock">
+        <h1 id="chart-title">Galaxy map</h1>
+        <p id="purse" class="wallet"></p>
+        <h2 id="within-title" class="small"></h2>
+        <div id="within" class="items" role="group" aria-labelledby="within-title"></div>
+        <button id="unmap" class="back" type="button"></button>
+      </div>
+      <div class="sheet">
+        <div role="status">
+          <h2 id="star"></h2>
+          <p id="alias"></p>
+        </div>
+        <dl id="facts"></dl>
+        <ul id="worlds" aria-label="Places at this star"></ul>
+        <p id="maphelp"></p>
+        <p id="credit">Stars: HYG database by David Nash, CC BY-SA 4.0. Planets: NASA Exoplanet Archive. The Earth: Blue Marble, NASA. Music: made with ACE-Step 1.5.</p>
+        <div class="foot">
+          <p id="fare"></p>
+          <div id="acts" role="group" aria-label="What to do there"></div>
+          <button id="jump" class="take" type="button"></button>
+        </div>
+      </div>
+    </section>
+  </body>
+</html>

@@ -1,0 +1,30 @@
+Space Canyon
+Copyright (c) 2026 Nick Mavromatis (Νίκος Μαυρομάτης)
+https://www.nickmavromatis.gr/
+
+All rights reserved.
+
+The source is shown here so that people can look at it. It is not open source,
+and no licence to use it is given.
+
+You may:
+- play the game where its author has put it online;
+- read the source on GitHub, and fork it there as far as the GitHub Terms of
+  Service allow that to everybody.
+
+Without written permission of the author you may not:
+- copy, change, publish, share or sell the game or any part of it: code,
+  designs, graphics, sounds, music, texts or name;
+- put it online somewhere else, or build it into something of your own;
+- use any of it to train machine learning models.
+
+To ask for permission: https://www.nickmavromatis.gr/
+
+What others have made stays under their own terms:
+- Three.js, MIT licence.
+- src/data/stars.json, made from the HYG database by David Nash,
+  CC BY-SA 4.0 (see src/data/README.md). You may use that file under that licence.
+- Data of the NASA Exoplanet Archive, Blue Marble by NASA, ETOPO1 by NOAA.
+
+THE GAME IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. THE AUTHOR IS NOT
+LIABLE FOR ANY DAMAGE THAT COMES FROM ITS USE.
