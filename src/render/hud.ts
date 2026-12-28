@@ -40,6 +40,8 @@ const AMBER = "#ffc046";
 const RED = "#ff5b45";
 const FOE = "#ff6fe0";
 const CORE = "#9cc8ff";
+/** How far from the middle the mark of the mouse goes. */
+const AIM = 150;
 const FONT = '"Bahnschrift", "DIN Alternate", "Roboto Condensed", "Segoe UI", sans-serif';
 
 /** Draws the hologram: one broken ring around the view, with everything the pilot needs on it. */
@@ -52,6 +54,8 @@ export class Hud {
   private shownShield = 1;
   /** What throws flares: the name of the button in the pilot's hands. */
   flareKey = "V";
+  /** Where the mouse has been pushed, 1 at most, if it steers. */
+  aim?: { x: number; y: number };
   private blank = false;
   private paid = 0;
   private paidLeft = 0;
@@ -413,8 +417,34 @@ export class Hud {
     }
   }
 
+  /** The mouse as a stick: how far it is out of the middle, and to which side. The ring is as far as it goes. */
+  private stick(): void {
+    if (!this.aim) return;
+    const { g } = this;
+    const { x, y } = this.aim;
+    const far = Math.hypot(x, y);
+    const [px, py] = [CX + x * AIM, CY - y * AIM];
+    g.globalAlpha = 0.12 + 0.3 * far * far;
+    g.beginPath();
+    g.arc(CX, CY, AIM, 0, Math.PI * 2);
+    this.line("#ffffff", 2);
+    if (far * AIM > 44) {
+      const from = 34 / (far * AIM);
+      g.globalAlpha = 0.45;
+      g.beginPath();
+      g.moveTo(CX + x * AIM * from, CY - y * AIM * from);
+      g.lineTo(px, py);
+      this.line("#ffffff", 2);
+    }
+    g.globalAlpha = 0.95;
+    g.beginPath();
+    g.arc(px, py, 5, 0, Math.PI * 2);
+    this.line("#ffffff", 5);
+  }
+
   /** What has just been earned, and what there is to say. */
   private words(dt: number): void {
+    this.stick();
     if (this.paidLeft > 0) {
       this.paidLeft -= dt;
       this.text(`+${this.paid.toLocaleString("en")} CREDITS`, CX, CY - 246, 34, "center", AMBER, clamp(this.paidLeft * 3, 0, 1));

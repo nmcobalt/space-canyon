@@ -149,12 +149,15 @@ const earn = (what: Earning, plain: number): void => {
 /** What is on which button of the gamepad, on which key, and what it does. */
 type Rows = [string, string, string][];
 
+/** The same on the mouse and on a key. */
+const either = (mouse: string, key: string): string => (input.mouse === "off" ? key : `${mouse} or ${key}`);
+
 const courseKeys = (): Rows => [
-  ["Left stick", input.keyOf("noseUp", "noseDown", "left", "right"), "Steer"],
-  ["RT / LT", input.keyOf("faster", "slower"), "Faster / slower. Let go, and the ship keeps its speed"],
-  ["A", input.keyOf("boost"), "Boost"],
+  ["Left stick", either("Mouse", input.keyOf("noseUp", "noseDown", "left", "right")), "Steer"],
+  ["RT / LT", either("Wheel", input.keyOf("faster", "slower")), "Faster / slower. Let go, and the ship keeps its speed"],
+  ["A", either("Right click", input.keyOf("boost")), "Boost"],
   ["X", `Left click or ${input.keyOf("fire")}`, "Laser"],
-  ["B", input.keyOf("flare"), "Flares against missiles, hold for many"],
+  ["B", either("Middle click", input.keyOf("flare")), "Flares against missiles, hold for many"],
   ["LB / RB", input.keyOf("rollLeft", "rollRight"), "Roll, all the way round"],
   ["Right stick", input.keyOf("slideUp", "slideDown", "slideLeft", "slideRight"), "Small thrusters: slide to the sides, up and down"],
   ["Right stick pressed", `${input.keyOf("look")} + ${input.keyOf("slideUp", "slideDown", "slideLeft", "slideRight")}`, "Look around"],
@@ -266,10 +269,11 @@ const showMenu = (): void => {
 
 /** What every menu ends with: the two settings, and what is on which button. */
 const keysOf = (pad: boolean): void => {
-  label(el<HTMLButtonElement>("invert"), input.keyed ? `${input.keyOf("noseUp")}: nose up, ${input.keyOf("noseDown")}: down` : !input.usingTouch ? (input.back ? "Stick back: nose up" : "Stick back: nose down") : input.byMotion ? (input.back ? "Top edge towards you: nose up" : "Top edge towards you: nose down") : input.back ? "Thumb down: nose up" : "Thumb up: nose up", pad ? "Y" : "I");
+  label(el<HTMLButtonElement>("invert"), !input.usingTouch ? input.ups : input.byMotion ? (input.back ? "Top edge towards you: nose up" : "Top edge towards you: nose down") : input.back ? "Thumb down: nose up" : "Thumb up: nose up", pad ? "Y" : "I");
   label(el<HTMLButtonElement>("mute"), sound.muted ? "Sound: off" : mode === "paused" && score.now ? `Sound: on, playing "${score.now.replaceAll("-", " ")}"` : "Sound: on", pad ? "Back" : "M");
   el("joystick").hidden = !input.sticks.length;
-  el("keyboard").hidden = input.usingTouch;
+  el("keyboard").hidden = el("mouse").hidden = input.usingTouch;
+  el("mouse").textContent = input.mouse === "off" ? "Mouse: only fires" : `Mouse steers: ${input.mouse}`;
   const lean = el<HTMLButtonElement>("lean");
   lean.hidden = !input.usingTouch || !window.isSecureContext;
   lean.textContent = input.byMotion ? "Fly by: moving the phone" : input.tilt.wanted ? "Fly by: buttons (this browser gives no motion sensor)" : "Fly by: buttons";
@@ -284,6 +288,9 @@ const keysOf = (pad: boolean): void => {
 
 const setMode = (m: Mode): void => {
   mode = m;
+  // Whoever flies with a stick or by touch keeps the pointer, until they click.
+  if (m !== "playing") input.release();
+  else if (!input.usingPad && !input.usingStick && !input.usingTouch) input.grab();
   showMenu();
   if (m !== "playing" && !away()) go.focus();
 };
@@ -346,7 +353,7 @@ const change = (): void => {
 const flip = (what: "invert" | "mute"): void => {
   if (what === "invert") input.toggleInvert();
   else sound.toggle();
-  if (mode === "playing") view.hud.say(what === "mute" ? (sound.muted ? "SOUND OFF" : "SOUND ON") : input.keyed ? `${input.keyOf("noseUp").toUpperCase()}: NOSE UP` : input.back ? "STICK BACK: NOSE UP" : "STICK BACK: NOSE DOWN", "info");
+  if (mode === "playing") view.hud.say(what === "mute" ? (sound.muted ? "SOUND OFF" : "SOUND ON") : input.ups.toUpperCase(), "info");
   else showMenu();
 };
 
@@ -439,6 +446,12 @@ el("lean").addEventListener("click", () => {
   showMenu();
 });
 el("mute").addEventListener("click", () => flip("mute"));
+el("mouse").addEventListener("click", () => {
+  input.nextMouse();
+  showMenu();
+});
+input.onLost = () => mode === "playing" && flight.alive && setMode("paused");
+input.onRefused = () => mode === "playing" && !input.usingPad && !input.usingStick && view.hud.say("CLICK TO STEER WITH THE MOUSE", "info", 3);
 const rig = new Rig(input, () => showMenu());
 el("joystick").addEventListener("click", () => rig.start());
 const binds = new Binds(input, () => showMenu());
@@ -722,6 +735,7 @@ const tick = (dt: number): void => {
     view.renderPlace(dt, chart!.view);
     return;
   }
+  view.hud.aim = mode === "playing" ? input.aimed : undefined;
   advance(upright ? 0 : dt);
 };
 

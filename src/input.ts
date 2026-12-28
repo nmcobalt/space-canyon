@@ -2,6 +2,7 @@ import { idle, type Controls } from "./core/flight";
 import { clamp, ease } from "./core/noise";
 import { KEY_JOBS, namesOf, plain, readKeys, turnRound, USUAL, type KeyJob, type Keys } from "./keys";
 import { HANDHELD } from "./device";
+import { nextSpeed, push, readSpeed, steer, wheel, type Aim } from "./mouse";
 import { axisOf, curve, deadOf, guess, hatOf, isDown, isStick, load, rollsOf, save, speedOf, type Device, type Setup } from "./stick";
 import { Tilt } from "./tilt";
 import { Touch } from "./touch";
@@ -13,7 +14,7 @@ const ARROWS: Record<string, MenuKey> = { ArrowUp: "up", ArrowDown: "down", Arro
 /** The dead zone of a gamepad. A joystick has its own, which the pilot sets. */
 const PAD = 0.12;
 
-/** Gamepad or joystick first, keyboard as a spare. Turns them all into what the pilot wants. */
+/** Gamepad or joystick first, mouse, keyboard and fingers as well. Turns them all into what the pilot wants. */
 export class Input {
   readonly controls: Controls = { ...idle(), crawls: true };
   readonly look = { x: 0, y: 0 };
@@ -23,6 +24,16 @@ export class Input {
   binds = readKeys(localStorage.getItem("keyboard"));
   /** The same for the stick on the screen, where up is up unless the pilot wants it otherwise. */
   private touchBack = localStorage.getItem("touchBack") === "up";
+  /** How far the mouse has to go to steer, or "off": then it only fires. */
+  mouse = readSpeed(localStorage.getItem("mouse"));
+  /** On: the mouse pulled back lifts the nose. */
+  mouseBack = localStorage.getItem("mouseBack") === "up";
+  /** Of mouse and keys, the mouse steered last. */
+  moused = this.mouse !== "off";
+  /** The mouse was let go by the browser and not by the game, by Esc or by another window. */
+  onLost: () => void = () => {};
+  /** The browser does not give the mouse to the game: it wants a click first. */
+  onRefused: () => void = () => {};
   padName = "";
   usingPad = false;
   /** The keys for that steered last. With a joystick, too, some keys are pressed, such as I: they do not count. */
@@ -48,7 +59,13 @@ export class Input {
   /** Where the lever stood when it last had a say. */
   private left = 0;
   private keys = new Set<string>();
-  private trigger = false;
+  private buttons = new Set<number>();
+  private aim: Aim = { x: 0, y: 0 };
+  /** Seconds of throttle that the wheel still has to give, less than 0: of brake. */
+  private wheeled = 0;
+  private wants = false;
+  private lostAt = -1e9;
+  private heldAt = 0;
   private pressed: MenuKey[] = [];
   private was: boolean[] = [];
   /** Which way the stick is pushed in a menu, and seconds until that counts again. */
@@ -65,6 +82,8 @@ export class Input {
     window.addEventListener("keydown", (e) => {
       // A slider has its own use for the arrows.
       if (e.ctrlKey || e.metaKey || e.altKey || (e.target instanceof HTMLInputElement && e.code !== "Escape")) return;
+      // Esc has just taken the mouse away, and that was a pause already. Not every browser tells of the key as well.
+      if (e.code === "Escape" && performance.now() - this.lostAt < 300) return;
       const job = KEY_JOBS.find((j) => this.binds[j.job] === plain(e.code))?.job;
       if (/^Arrow/.test(e.code) || (e.code === "Space" && !(e.target instanceof HTMLButtonElement)) || (job && this.flying)) e.preventDefault();
       // A key still held from flying must not press a menu button.
@@ -74,7 +93,10 @@ export class Input {
         return;
       }
       this.keys.add(e.code);
-      if (job === "noseUp" || job === "noseDown" || job === "left" || job === "right") this.byKeys = true;
+      if (job === "noseUp" || job === "noseDown" || job === "left" || job === "right") {
+        this.byKeys = true;
+        if (this.flying) this.moused = false;
+      }
       this.usingPad = this.usingStick = this.usingTouch = false;
       const menu: Record<string, MenuKey> = { Escape: "pause", KeyP: "pause", KeyI: "invert", KeyM: "mute", KeyN: "other", KeyC: "course", KeyH: "hangar", KeyG: "map", ...ARROWS };
       // In flight a key does what the pilot has put on it, and nothing else.
@@ -86,12 +108,49 @@ export class Input {
       if (e.pointerType === "touch") {
         this.usingTouch = true;
         this.usingPad = this.usingStick = false;
-      } else if (e.button === 0 && e.target instanceof HTMLCanvasElement) this.trigger = true;
+      } else if (e.target instanceof HTMLCanvasElement && this.flying && !this.held) {
+        this.usingTouch = false;
+        this.grab();
+      }
     });
-    for (const type of ["pointerup", "pointercancel"]) window.addEventListener(type, () => (this.trigger = false));
+    // With one button down, `pointerdown` does not tell of the next.
+    window.addEventListener("mousedown", (e) => {
+      // After a finger the browser plays a mouse too.
+      if (this.onScreen || !(e.target instanceof HTMLCanvasElement)) return;
+      // The middle one would scroll the page.
+      if (e.button === 1) e.preventDefault();
+      this.buttons.add(e.button);
+    });
+    window.addEventListener("mouseup", (e) => this.buttons.delete(e.button));
+    window.addEventListener("pointercancel", () => this.buttons.clear());
+    window.addEventListener("contextmenu", (e) => {
+      if (this.flying) e.preventDefault();
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (this.held) push(this.aim, e.movementX, e.movementY, this.mouse);
+    });
+    window.addEventListener("wheel", (e) => {
+      if (this.held && e.deltaY) this.wheeled = wheel(this.wheeled, e.deltaY);
+    }, { passive: true });
+    document.addEventListener("pointerlockchange", () => {
+      this.centre();
+      if (this.held) {
+        this.heldAt = performance.now();
+        // Too late: the flight is over.
+        if (!this.wants) document.exitPointerLock();
+        return;
+      }
+      if (!this.wants) return;
+      this.wants = false;
+      // Given and taken back at once: nobody has pressed anything, so the flight goes on without it.
+      if (performance.now() - this.heldAt < 150) return this.onRefused();
+      this.lostAt = performance.now();
+      this.pressed = this.pressed.filter((m) => m !== "pause");
+      this.onLost();
+    });
     window.addEventListener("blur", () => {
       this.keys.clear();
-      this.trigger = false;
+      this.buttons.clear();
     });
   }
 
@@ -130,6 +189,59 @@ export class Input {
     return this.byMotion ? this.tilt.back : this.onScreen ? this.touchBack : this.invert;
   }
 
+  /** The game has the mouse: no pointer, and moving it steers. */
+  get held(): boolean {
+    return !!document.pointerLockElement;
+  }
+
+  /** Where the mouse has been pushed, right and up as the nose goes. Nothing while it does not steer. */
+  get aimed(): Aim | undefined {
+    return this.held && this.moused ? { x: this.aim.x, y: this.mouseBack ? -this.aim.y : this.aim.y } : undefined;
+  }
+
+  /** Flight begins: from now on the mouse is a stick. */
+  grab(tries = 4): void {
+    if (this.mouse === "off") return;
+    this.wants = true;
+    const no = (): void => {
+      if (!this.wants || this.held) return;
+      // For a second after Esc the browser keeps it to itself.
+      if (tries > 1) setTimeout(() => this.wants && !this.held && this.grab(tries - 1), 450);
+      else {
+        this.wants = false;
+        this.onRefused();
+      }
+    };
+    // Older browsers give nothing back, and those of phones and tablets may not know of it at all.
+    const asked = document.getElementById("view")!.requestPointerLock?.() as Promise<void> | undefined;
+    asked?.catch(no);
+  }
+
+  /** The pointer is wanted again. */
+  release(): void {
+    this.wants = false;
+    this.wheeled = 0;
+    this.buttons.clear();
+    if (this.held) document.exitPointerLock();
+  }
+
+  private centre(): void {
+    this.aim.x = this.aim.y = 0;
+  }
+
+  nextMouse(): void {
+    this.mouse = nextSpeed(this.mouse);
+    this.moused = this.mouse !== "off";
+    localStorage.setItem("mouse", this.mouse);
+  }
+
+  /** Which way is up, for whatever steers. */
+  get ups(): string {
+    if (!this.keyed) return this.invert ? "Stick back: nose up" : "Stick back: nose down";
+    if (this.moused) return this.mouseBack ? "Mouse back: nose up" : "Mouse forward: nose up";
+    return `${this.keyOf("noseUp")}: nose up, ${this.keyOf("noseDown")}: down`;
+  }
+
   toggleInvert(): void {
     if (this.byMotion) {
       this.tilt.flip();
@@ -138,6 +250,12 @@ export class Input {
     if (this.onScreen) {
       this.touchBack = !this.touchBack;
       localStorage.setItem("touchBack", this.touchBack ? "up" : "down");
+      return;
+    }
+    if (this.keyed && this.moused) {
+      this.mouseBack = !this.mouseBack;
+      localStorage.setItem("mouseBack", this.mouseBack ? "up" : "down");
+      this.centre();
       return;
     }
     if (this.keyed) {
@@ -192,8 +310,24 @@ export class Input {
     c.throttle = k("faster");
     c.brake = k("slower");
     c.boost = k("boost") > 0;
-    c.fire = this.trigger || k("fire") > 0;
+    c.fire = this.buttons.has(0) || k("fire") > 0;
     c.flare = k("flare") > 0;
+    if (this.held) {
+      c.boost ||= this.buttons.has(2);
+      c.flare ||= this.buttons.has(1);
+      if (this.wheeled > 0) c.throttle = 1;
+      if (this.wheeled < 0) c.brake = 1;
+      this.wheeled = Math.sign(this.wheeled) * Math.max(0, Math.abs(this.wheeled) - dt);
+      // The keys steer: the mouse begins again from the middle.
+      if (x || y) this.centre();
+      const to = steer(this.aim);
+      if (to.x || to.y) {
+        yaw += to.x;
+        up += this.mouseBack ? -to.y : to.y;
+        this.moused = this.byKeys = true;
+        this.usingPad = this.usingStick = this.usingTouch = false;
+      }
+    }
     this.look.x = this.look.y = 0;
     this.touch.show(this.flying && this.onScreen);
     if (this.onScreen) {
@@ -241,6 +375,7 @@ export class Input {
       if (px || py || now.some(Boolean)) {
         this.usingPad = true;
         this.usingStick = this.usingTouch = this.byKeys = false;
+        this.centre();
       }
       const menu: [number, MenuKey][] = [[0, "accept"], [1, "other"], [9, "pause"], [3, "invert"], [8, "back"], [2, "course"], [4, "prev"], [5, "next"], [12, "up"], [13, "down"], [14, "left"], [15, "right"]];
       for (const [i, m] of menu) if (now[i] && !this.was[i]) this.pressed.push(m);
@@ -282,6 +417,7 @@ export class Input {
         this.usingStick = true;
         this.usingPad = this.usingTouch = this.byKeys = false;
         this.stood = stands;
+        this.centre();
       }
       // In a menu the trigger is yes and the pause button goes back.
       if (now.fire && !this.wasStick.fire) this.pressed.push("accept");

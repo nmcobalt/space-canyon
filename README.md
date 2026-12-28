@@ -4,7 +4,7 @@ Fly a small ship from inside the cockpit, down a canyon full of guns, to the cor
 
 A game by **[Νίκος Μαυρομάτης (Nick Mavromatis)](https://www.nickmavromatis.gr/)**.
 
-This is an early version, put online to hear what you think: what was fun, what was too hard, what was confusing, what broke. Please open an issue here and say which course it was and what you flew with (keyboard, gamepad, joystick or phone).
+This is an early version, put online to hear what you think: what was fun, what was too hard, what was confusing, what broke. Please open an issue here and say which course it was and what you flew with (mouse, keyboard, gamepad, joystick or phone).
 
 ## What is in it
 
@@ -18,17 +18,19 @@ Everything you see, and every sound but the music, is made by code while you pla
 
 A keyboard and mouse, a gamepad, a joystick, or a phone or tablet. Connect a gamepad first and press one of its buttons, or the browser does not see it.
 
-| Gamepad | Keyboard | |
+| Gamepad | Keyboard and mouse | |
 | --- | --- | --- |
-| Left stick | W A S D | Steer. Stick back lifts the nose, as in a plane; Y turns that round. On the keyboard W lifts it, and I lets the two keys change places. The menu has a button for it too |
-| RT / LT | R / F | Faster / slower. Let go, and the ship keeps its speed |
-| A | Space | Boost |
+| Left stick | Mouse or W A S D | Steer. Stick back lifts the nose, as in a plane; Y turns that round. On the keyboard W lifts it, and I lets the two keys change places. The menu has a button for it too |
+| RT / LT | Wheel or R / F | Faster / slower. Let go, and the ship keeps its speed |
+| A | Right click or Space | Boost |
 | X | Left click or X | Laser |
-| B or Back | V | Flares against missiles. Hold for many |
+| B or Back | Middle click or V | Flares against missiles. Hold for many |
 | LB / RB | Q / E | Roll, all the way round |
 | Right stick | Arrows | Small thrusters: slide to the sides, up and down |
 | Right stick pressed and moved | Shift and arrows | Look around |
 | Start | Esc | Pause |
+
+The mouse is a stick that stays where it is put: moving it pushes a white dot out of the middle of the glass, and the nose goes that way, the harder the farther out the dot is. Back in the middle the ship flies straight on. "Mouse steers" in the menu sets how far the mouse has to go, or that it only fires, and I turns up and down round. Esc gives the pointer back and pauses.
 
 In the menu: Enter or A flies, H or LB is the hangar, G or RB the galaxy map, C or X the next course, M the sound.
 
