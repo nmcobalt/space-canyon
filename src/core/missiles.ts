@@ -111,6 +111,12 @@ export class Missiles {
     return best;
   }
 
+  /** Whether one is so near that a flare should go now: for those who have no thumb left for the button. One flare every so often, not a stream. */
+  get flareNow(): boolean {
+    const left = this.next?.left ?? Infinity;
+    return left < 2 && left % 0.6 < 0.12;
+  }
+
   /** What kind is fired at a pilot who is this far, by somebody who is `extra` better armed than most. */
   private kind(extra: number): MissileSpec {
     const { course } = this.prey.world;

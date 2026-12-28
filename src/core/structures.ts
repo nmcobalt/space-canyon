@@ -35,6 +35,7 @@ export const structuresOf = (trench: Trench, k: number): Structures => {
   const start = k * SEGMENT;
   const hard = trench.difficulty(start);
   const at = (n: number, of: number): number => start + SEGMENT * lerp(0.16, 0.88, of > 1 ? n / (of - 1) : 0.5);
+  const few = (n: number): number => (trench.easy ? Math.ceil(n / 2) : n);
   const box = (x: number, y: number, d: number, hx: number, hy: number, hz: number): void => {
     boxes.push({ x, y, z: -d, hx, hy, hz, yaw: 0 });
   };
@@ -46,7 +47,7 @@ export const structuresOf = (trench: Trench, k: number): Structures => {
   };
 
   if (kind === "bridges") {
-    const count = 3 + Math.floor(hard * 2 + rand());
+    const count = few(3 + Math.floor(hard * 2 + rand()));
     let last = -1;
     for (let n = 0; n < count; n++) {
       const d = at(n, count);
@@ -67,7 +68,7 @@ export const structuresOf = (trench: Trench, k: number): Structures => {
       if (level === 0 && rand() < 0.35 + hard * 0.4) mounts.push({ x, y: y + thick, z: -d });
     }
   } else if (kind === "towers") {
-    const count = 3 + Math.floor(hard * 1.5 + rand() * 0.9);
+    const count = few(3 + Math.floor(hard * 1.5 + rand() * 0.9));
     let side = rand() < 0.5 ? -1 : 1;
     for (let n = 0; n < count; n++) {
       const d = at(n, count);
@@ -84,7 +85,7 @@ export const structuresOf = (trench: Trench, k: number): Structures => {
       side = -side;
     }
   } else if (kind === "battery") {
-    const count = 4 + Math.floor(hard * 3 + rand());
+    const count = few(4 + Math.floor(hard * 3 + rand()));
     let side = rand() < 0.5 ? -1 : 1;
     for (let n = 0; n < count; n++) {
       onLedge(at(n, count), side, rand() < 0.6 ? 0 : 1);

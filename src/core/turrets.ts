@@ -113,6 +113,7 @@ export class Battery {
   /** `most` is how many may shoot at the same time. Around the core more of them do, the farther from home. */
   step(dt: number, most = 2): void {
     const { prey } = this;
+    if (this.prey.world.course.easy) most = 1;
     if (this.atCore) most += Math.round(prey.world.course.danger * 2);
     this.gather();
     this.watch();

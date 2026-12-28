@@ -12,6 +12,8 @@
     <meta name="description" content="Fly a small ship from inside the cockpit, down canyons and through a giant spaceship, to the core at the end." />
     <meta name="author" content="Νίκος Μαυρομάτης (Nick Mavromatis)" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%23e8a06a' d='M0 0h32v32H0z'/><path fill='%238f3524' d='M0 6l8 4 3 9 3 13H0zM32 4l-7 5-2 9-4 14h13z'/><path fill='%23121418' d='M16 12l7 6-7-2-7 2z'/></svg>" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="stylesheet" href="/src/style.css" />
     <script type="module" src="/src/main.ts"></script>
   </head>
@@ -43,6 +45,7 @@
           <button id="other" type="button"></button>
           <button id="course" type="button"></button>
           <button id="lean" type="button" hidden></button>
+          <button id="whole" type="button" hidden></button>
           <button id="shop" type="button"></button>
           <button id="galaxy" type="button"></button>
         </div>
@@ -56,6 +59,17 @@
         </div>
       </div>
     </main>
+    <dialog id="home" aria-labelledby="home-title">
+      <h2 id="home-title">Full screen on an iPhone</h2>
+      <p>An iPhone lets no page fill the screen. A game on its Home Screen may:</p>
+      <ol>
+        <li>Tap Share, the square with the arrow. It may be behind the button with the three dots.</li>
+        <li>Tap "Add to Home Screen", then "Add".</li>
+        <li>Open Space Canyon from its new icon.</li>
+      </ol>
+      <p>There it begins with a hangar of its own: your credits here stay here.</p>
+      <form class="actions" method="dialog"><button class="take">Done</button></form>
+    </dialog>
     <dialog id="binds" aria-labelledby="binds-title">
       <h2 id="binds-title">Keyboard</h2>
       <p id="binds-say" role="status"></p>

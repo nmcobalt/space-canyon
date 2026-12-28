@@ -14,7 +14,8 @@ export const cannonsOf = (canyon: Canyon, k: number, tunnels: readonly Tunnel[])
   if (k < QUIET || k >= canyon.last - 1 || kind === "slot") return [];
   const rand = rng(hash(canyon.seed + 75, k));
   const hard = canyon.difficulty(k * SEGMENT);
-  const count = Math.floor((kind === "calm" ? 2.3 : 1.2) + hard * 1.6 + rand());
+  const many = Math.floor((kind === "calm" ? 2.3 : 1.2) + hard * 1.6 + rand());
+  const count = canyon.easy ? Math.floor(many / 2) : many;
   const bars = rocksOf(canyon, k).flat();
   const n = { x: 0, y: 0, z: 0 };
   const mounts: Mount[] = [];

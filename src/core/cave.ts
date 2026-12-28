@@ -21,8 +21,8 @@ export class Cave extends Canyon {
   override readonly sealed = true;
   override readonly back = -120;
 
-  constructor(seed: number, danger = 0) {
-    super(seed, danger, "cave");
+  constructor(seed: number, danger = 0, easy = false) {
+    super(seed, danger, "cave", easy);
   }
 
   /** It does not begin on a plain but high up in the face of a cliff. */

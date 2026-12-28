@@ -66,7 +66,9 @@ export class Hunt {
 
   constructor(private prey: Flight) {
     // Shooting from a moving cockpit is hard enough: near enough counts, for the player only.
-    prey.guns.help = 1.3;
+    const { easy } = prey.world.course;
+    prey.guns.help = easy ? 2.2 : 1.3;
+    if (easy) this.next = FIRST * 2;
   }
 
   /** The one that matters most: the nearest that is still fighting. */
@@ -195,7 +197,7 @@ export class Hunt {
   /** A ship with a shield thicker than the first one's by this part. */
   private raider(more: number): Flight {
     const { shield } = RAIDER;
-    const foe = new Flight(this.prey.world, { ...gentle(RAIDER, this.prey.loadout.pace ?? 1), shield: { ...shield, capacity: Math.round(shield.capacity * (1 + more)) } });
+    const foe = new Flight(this.prey.world, { ...gentle(RAIDER, this.prey.loadout.pace ?? 1), shield: { ...shield, capacity: Math.round(shield.capacity * (1 + more) * (this.prey.world.course.easy ? 0.5 : 1)) } });
     foe.steady = false;
     return foe;
   }
@@ -219,7 +221,7 @@ export class Hunt {
         }
       }
     foe.place(best, Math.atan(-course.slope(d)), RAIDER.ship.fast);
-    const skill = clamp(0.35 + this.count * 0.15 + course.danger * 0.4, 0, 1);
+    const skill = clamp(0.35 + this.count * 0.15 + course.danger * 0.4, 0, 1) * (course.easy ? 0.5 : 1);
     this.join(foe, new Hunter(prey.world.seed * 31 + this.count * 7, skill, prey), false);
     this.events.push({ type: "arrive" });
     return foe;

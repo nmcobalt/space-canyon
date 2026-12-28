@@ -140,6 +140,8 @@ export class Flight implements Target {
   steady = true;
   /** The part of what rock costs that this pilot has to pay. */
   bruise = 1;
+  /** The same for bolts, missiles and other ships. */
+  sting = 1;
   /** Somebody has hit it with a bolt. */
   shotAt = false;
   /** Where to shoot to hit what is ahead. Bolts fired close to it bend that way. */
@@ -410,6 +412,7 @@ export class Flight implements Target {
     this.calm = 0;
     this.hurtBy = by;
     if (by === "bolt") this.shotAt = true;
+    if (by !== "rock") damage *= this.sting;
     const on = this.shield > 0 ? "shield" : "hull";
     this.events.push({ type: "hit", by, on, damage, point: point.clone(), normal: normal.clone() });
     const absorbed = Math.min(this.shield, damage);
@@ -435,7 +438,7 @@ export class Flight implements Target {
     for (const at of [this.mark, this.aim]) {
       if (!at) continue;
       const far = this.n.copy(at).sub(this.pos).length();
-      if (this.n.angleTo(this.forward) < ASSIST) this.p.copy(at);
+      if (this.n.angleTo(this.forward) < ASSIST * (this.world.course.easy ? 2 : 1)) this.p.copy(at);
       else if (at === this.aim && !this.mark) this.p.copy(this.pos).addScaledVector(this.forward, far);
     }
     this.guns.launch(muzzle, this.p, this.speed);

@@ -13,8 +13,8 @@ const HALL = 250;
 export class Shaft extends Trench {
   override readonly sealed = true;
 
-  constructor(seed: number, danger = 0) {
-    super(seed, danger, SIDE * 2 + 1);
+  constructor(seed: number, danger = 0, easy = false) {
+    super(seed, danger, SIDE * 2 + 1, easy);
   }
 
   protected override over(): boolean {

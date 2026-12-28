@@ -46,8 +46,8 @@ export class Trench extends Course {
   /** x of the middle where each stretch begins. Every stretch begins and ends running straight along the ship. */
   private starts = [0];
 
-  constructor(seed: number, danger = 0, cols = COLS) {
-    super(seed, cols, 19 + (hash(seed, 13) % 4), 11 + 2, danger);
+  constructor(seed: number, danger = 0, cols = COLS, easy = false) {
+    super(seed, cols, 19 + (hash(seed, 13) % 4), 11 + 2, danger, easy);
   }
 
   leash(d: number): number {

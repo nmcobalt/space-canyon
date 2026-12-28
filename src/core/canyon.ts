@@ -50,8 +50,9 @@ export class Canyon extends Course {
     seed: number,
     danger = 0,
     readonly material: Ground = "desert",
+    easy = false,
   ) {
-    super(seed, COLS, 20 + (hash(seed, 13) % 4), FLOOR + WALL + 4, danger);
+    super(seed, COLS, 20 + (hash(seed, 13) % 4), FLOOR + WALL + 4, danger, easy);
   }
 
   /** 0 in the canyon .. 1 where it has opened out into the plain that it begins at. */

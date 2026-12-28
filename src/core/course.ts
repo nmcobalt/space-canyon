@@ -117,6 +117,8 @@ export abstract class Course {
     private perchCol: number,
     /** 0 .. 1: how much harder it is than at home. */
     readonly danger = 0,
+    /** For fingers on a screen: about half as much in the way, wider, and with fewer and weaker enemies. */
+    readonly easy = false,
   ) {
     this.length = (last + 0.5) * SEGMENT;
   }
@@ -175,9 +177,9 @@ export abstract class Course {
     return d < this.length - 1300;
   }
 
-  /** 0 at the start, 1 from 9 km on. */
+  /** 0 at the start, 1 from 9 km on. An easy one never gets there. */
   difficulty(d: number): number {
-    return clamp((d - 600) / 8400 + this.danger * 0.3 * clamp(d / 900, 0, 1), 0, 1);
+    return clamp((d - 600) / 8400 + this.danger * 0.3 * clamp(d / 900, 0, 1), 0, 1) * (this.easy ? 0.3 : 1);
   }
 
   slope(d: number): number {

@@ -60,8 +60,12 @@ export class World {
     danger = 0,
     /** Nothing stands outside the canyon: no rocks on its edge, no houses on the skin of the ship. */
     readonly bare = false,
+    /** Easier all along: see `easy` in course.ts. */
+    easy = false,
   ) {
-    this.course = kind === "trench" ? new Trench(seed, danger) : kind === "shaft" ? new Shaft(seed, danger) : kind === "cave" ? new Cave(seed, danger) : new Canyon(seed, danger, kind === "canyon" ? "desert" : kind);
+    // Far from home too.
+    if (easy) danger *= 0.4;
+    this.course = kind === "trench" ? new Trench(seed, danger, undefined, easy) : kind === "shaft" ? new Shaft(seed, danger, easy) : kind === "cave" ? new Cave(seed, danger, easy) : new Canyon(seed, danger, kind === "canyon" ? "desert" : kind, easy);
     this.core = new Core(this.course);
     this.gate = gateOf(this.course);
     const { course } = this;

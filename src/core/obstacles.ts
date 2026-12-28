@@ -24,8 +24,14 @@ const chain = (points: [number, number, number, number][]): Rock =>
     return { ax: a[0], ay: a[1], az: a[2], ar: a[3], bx: b[0], by: b[1], bz: b[2], br: b[3] };
   });
 
-/** The rocks of one stretch. They all stay well inside it, along the way. */
+/** The rocks of one stretch. They all stay well inside it, along the way. On an easy one every other is not there. */
 export const rocksOf = (canyon: Canyon, k: number): Rock[] => {
+  const all = standing(canyon, k);
+  // The peaks of an island are one thing, to pass on either side.
+  return canyon.easy && canyon.segment(k) !== "island" ? all.filter((_, i) => i % 2 === 0) : all;
+};
+
+const standing = (canyon: Canyon, k: number): Rock[] => {
   const kind = canyon.segment(k);
   if (kind === "calm" || kind === "slot") return [];
   const rand = rng(hash(canyon.seed + 60, k));

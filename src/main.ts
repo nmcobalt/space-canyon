@@ -19,7 +19,8 @@ import { Input } from "./input";
 import { rollsOf } from "./stick";
 import { Hangar } from "./render/hangar";
 import { gentle, type ShipId } from "./core/data";
-import { BRUISE, HANDHELD, LIGHT, PACE } from "./device";
+import { BRUISE, HANDHELD, LIGHT, PACE, STING } from "./device";
+import { fills, filled, whole } from "./whole";
 import { View } from "./render/view";
 import { Shop } from "./shop";
 import { Chart, type Trip } from "./chart";
@@ -119,8 +120,9 @@ const launch = (): void => {
   // A course is flown where there is one: over a giant of gas there is none.
   settle(worldFor(at, course, here)!);
   best = record();
-  flight = new Flight(new World(seed, course, at.danger, LIGHT), HANDHELD ? gentle(loadout, PACE) : loadout);
+  flight = new Flight(new World(seed, course, at.danger, LIGHT, HANDHELD), HANDHELD ? gentle(loadout, PACE) : loadout);
   flight.bruise = BRUISE;
+  flight.sting = STING;
   hunt = new Hunt(flight);
   battery = new Battery(flight);
   cordon = new Cordon(flight);
@@ -177,7 +179,7 @@ const TOUCH: [string, string][] = [
   ["Arrows, on the right", "Faster / slower. Let go, and the ship keeps its speed"],
   ["Fire", "Laser"],
   ["Boost", "A burst of speed"],
-  ["Flares", "Against missiles, hold for many"],
+  ["Flares", "Against missiles. They go by themselves too"],
 ];
 
 /** The same for a joystick. What it has no button for stays on the keyboard. */
@@ -248,6 +250,8 @@ const showMenu = (): void => {
         : `${km} km ${along}. The record is ${(best / 1000).toFixed(1)} km.${downs}`
       : mode === "paused"
         ? `${km} km ${along}.${downs}`
+        : HANDHELD
+        ? BRIEF[course](name).replace("one head-on hit can be the end", "steer clear of it")
         : BRIEF[course](name);
   const next = course === "ice" ? "sea" : course === "cave" ? "cave" : onShip(course) ? "ship" : "canyon";
   label(go, mode === "title" ? "Fly" : mode === "paused" ? "Resume" : mode === "won" ? `Next ${next}` : "Fly again", pad ? "A" : "Enter");
@@ -275,6 +279,10 @@ const keysOf = (pad: boolean): void => {
   el("keyboard").hidden = el("mouse").hidden = input.usingTouch;
   el("mouse").textContent = input.mouse === "off" ? "Mouse: only fires" : `Mouse steers: ${input.mouse}`;
   const lean = el<HTMLButtonElement>("lean");
+  const wide = el<HTMLButtonElement>("whole");
+  // From its icon on the Home Screen it has the whole screen already.
+  wide.hidden = !input.usingTouch || (filled() && !document.fullscreenElement);
+  wide.textContent = filled() ? "Leave full screen" : "Full screen";
   lean.hidden = !input.usingTouch || !window.isSecureContext;
   lean.textContent = input.byMotion ? "Fly by: moving the phone" : input.tilt.wanted ? "Fly by: buttons (this browser gives no motion sensor)" : "Fly by: buttons";
   const keys: Rows = input.usingTouch ? [...(input.byMotion ? MOTION : THUMBS), ...TOUCH].map(([a, b]) => [a!, a!, b!]) : !pad && (input.usingStick || input.sticks.length) ? stickKeys() : courseKeys();
@@ -301,17 +309,15 @@ const start = (): void => {
   setMode("playing");
 };
 
+/** Whoever has left the full screen with the button is not put back into it. */
+let narrow = false;
+
 /** A phone has no room to give away: the page takes all of it, lying on its side. An iPhone allows neither, and turns by hand. */
 const fill = (): void => {
   if (!input.usingTouch) return;
   input.tilt.wake();
   input.tilt.centre();
-  if (document.fullscreenElement) return;
-  const turn = (screen.orientation as unknown as { lock?: (way: string) => Promise<void> }).lock?.bind(screen.orientation);
-  void document.documentElement
-    .requestFullscreen?.({ navigationUI: "hide" })
-    .then(() => turn?.("landscape"))
-    .catch(() => {});
+  if (!narrow) void whole(true);
 };
 
 const accept = (): void => {
@@ -445,6 +451,12 @@ el("lean").addEventListener("click", () => {
   input.tilt.toggle();
   showMenu();
 });
+el("whole").addEventListener("click", () => {
+  narrow = filled();
+  if (fills()) void whole(!narrow);
+  else el<HTMLDialogElement>("home").showModal();
+});
+document.addEventListener("fullscreenchange", showMenu);
 el("mute").addEventListener("click", () => flip("mute"));
 el("mouse").addEventListener("click", () => {
   input.nextMouse();
@@ -589,7 +601,8 @@ const advance = (dt: number, by?: Autopilot): void => {
       const auto = wonFor > 1 ? home : (by ?? (mode === "title" ? pilot : undefined));
       const c: Controls = auto ? auto.step(STEP, flight) : input.controls;
       flight.world.step(STEP, -flight.pos.z);
-      flight.step(STEP, c);
+      // Thumbs have enough to do: on a phone the flares go by themselves too.
+      flight.step(STEP, HANDHELD && !auto && missiles.flareNow ? { ...c, flare: true } : c);
       if (mode !== "title") {
         flight.world.watch(flight.pos);
         hunt.step(STEP);
