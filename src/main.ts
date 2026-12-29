@@ -52,12 +52,15 @@ let seed = Number(query.get("seed")) || newSeed();
 const asked = query.get("music");
 const score = new Score(isPiece(asked) ? asked : undefined);
 let course: CourseKind = KINDS.find((k) => k === (query.get("course") ?? localStorage.getItem("course"))) ?? "canyon";
-/** Every course has a record of its own. */
+/** Without them nobody shoots, and all there is to destroy is the core. `?enemies=0` in the address does that too. */
+let enemies = (query.get("enemies") ?? localStorage.getItem("enemies")) !== "0";
+/** Every course has a record of its own, and another one without enemies. */
 const RECORD: Record<CourseKind, string> = { canyon: "best", moon: "bestMoon", ice: "bestIce", cave: "bestCave", trench: "bestTrench", shaft: "bestShaft" };
 /** Those that can be flown here. Not every star has a giant ship. */
 const courses = (): CourseKind[] => KINDS.filter((k) => voyage.at.ship || !onShip(k));
 const CALLED: Record<CourseKind, string> = { canyon: "Red canyon", moon: "Moon canyon", ice: "Polar sea", cave: "Cave", trench: "Giant ship, outside", shaft: "Giant ship, inside" };
-const record = (): number => Number(localStorage.getItem(RECORD[course])) || 0;
+const recordKey = (): string => RECORD[course] + (enemies ? "" : "Peace");
+const record = (): number => Number(localStorage.getItem(recordKey())) || 0;
 let best = record();
 /** The record as it stood when this flight began: the one to beat. */
 let mark = best;
@@ -120,7 +123,7 @@ const launch = (): void => {
   // A course is flown where there is one: over a giant of gas there is none.
   settle(worldFor(at, course, here)!);
   best = record();
-  flight = new Flight(new World(seed, course, at.danger, LIGHT, HANDHELD), HANDHELD ? gentle(loadout, PACE) : loadout);
+  flight = new Flight(new World(seed, course, at.danger, LIGHT, HANDHELD, !enemies), HANDHELD ? gentle(loadout, PACE) : loadout);
   flight.bruise = BRUISE;
   flight.sting = STING;
   hunt = new Hunt(flight);
@@ -211,14 +214,17 @@ const whereabouts = (): string => {
 /** The name of the place, and of its star if that is not a part of it. */
 const atStar = (): string => (here.name.includes(voyage.at.name) ? here.name : `${here.name}, ${voyage.at.name}`);
 
+/** What is only worth saying where somebody shoots. */
+const armed = (text: string): string => (enemies ? text : "");
+
 /** What the title says of each course. */
 const BRIEF: Record<CourseKind, (name: string) => string> = {
-  canyon: (name) => `${name} canyon. Follow the river to the core at its end and destroy it. Rock is hard: one head-on hit can be the end. When an enemy gets behind you, brake to let it pass, or lead it into the rock. Stay below the edge: outside, every gun fires at you.`,
-  moon: (name) => `${name}, an old lava channel on a moon without air. What is left of its roof stands across it as arches. The shadows are black: watch what comes out of them. Fly to the core at its end and destroy it. Stay below the edge: outside, every gun fires at you.`,
-  ice: (name) => `The ${name} passage, through the ice at the top of the world. The sea below is as hard as rock at this speed, and icebergs stand in it. Fly to the core at its end and destroy it. Stay below the edge: outside, every gun fires at you.`,
+  canyon: (name) => `${name} canyon. Follow the river to the core at its end and destroy it. Rock is hard: one head-on hit can be the end.${armed(" When an enemy gets behind you, brake to let it pass, or lead it into the rock. Stay below the edge: outside, every gun fires at you.")}`,
+  moon: (name) => `${name}, an old lava channel on a moon without air. What is left of its roof stands across it as arches. The shadows are black: watch what comes out of them. Fly to the core at its end and destroy it.${armed(" Stay below the edge: outside, every gun fires at you.")}`,
+  ice: (name) => `The ${name} passage, through the ice at the top of the world. The sea below is as hard as rock at this speed, and icebergs stand in it. Fly to the core at its end and destroy it.${armed(" Stay below the edge: outside, every gun fires at you.")}`,
   cave: (name) => `The ${name} cave. A river made it, and has gone deeper since. Stalactites hang from its roof and stalagmites stand on its floor: fly between them, under them or over them. Your lamp and the crystals are all the light there is. Fly to the hall of the core and destroy it.`,
-  trench: (name) => `The ${name}, a ship with its own horizon. Fly the trench in its skin to the core at its end, and destroy it. Turrets glow before they shoot: do not fly straight. Doors close when you come near: hurry, or roll on your side to fit the gap. Above the edge every gun fires at you.`,
-  shaft: (name) => `Inside the ${name}, with a roof overhead from start to end. It is narrower than the trench outside, and there is no way out but forward. Turrets glow before they shoot, doors close when you come near. Fly to the hall of the core and destroy it.`,
+  trench: (name) => `The ${name}, a ship with its own horizon. Fly the trench in its skin to the core at its end, and destroy it.${armed(" Turrets glow before they shoot: do not fly straight.")} Doors close when you come near: hurry, or roll on your side to fit the gap.${armed(" Above the edge every gun fires at you.")}`,
+  shaft: (name) => `Inside the ${name}, with a roof overhead from start to end. It is narrower than the trench outside, and there is no way out but forward. ${armed("Turrets glow before they shoot. ")}Doors close when you come near. Fly to the hall of the core and destroy it.`,
 };
 
 const label = (b: HTMLButtonElement, text: string, key: string): void => {
@@ -268,6 +274,10 @@ const showMenu = (): void => {
   );
   const all = courses();
   label(el<HTMLButtonElement>("course"), `Course ${all.indexOf(course) + 1} of ${all.length}: ${course === "canyon" && here.ground === "green" ? "Green canyon" : CALLED[course]}`, pad ? "X" : "C");
+  const foes = el<HTMLButtonElement>("enemies");
+  // In the middle of a flight it would mean another one.
+  foes.hidden = mode === "paused";
+  label(foes, enemies ? "Enemies: on" : "Enemies: off, only the core", pad ? "" : "E");
   keysOf(pad);
 };
 
@@ -354,6 +364,20 @@ const change = (): void => {
   best = mark = record();
   launch();
   setMode("title");
+};
+
+/** With enemies or without. */
+const disarm = (): void => {
+  if (mode === "playing" || mode === "paused" || away()) return;
+  sound.wake();
+  enemies = !enemies;
+  localStorage.setItem("enemies", enemies ? "1" : "0");
+  best = mark = record();
+  launch();
+  const lit = document.activeElement;
+  setMode("title");
+  // Whoever came to this button with the gamepad stays on it.
+  if (lit === el("enemies")) el("enemies").focus();
 };
 
 const flip = (what: "invert" | "mute"): void => {
@@ -446,6 +470,7 @@ shopButton.addEventListener("click", enterHangar);
 mapButton.addEventListener("click", enterMap);
 other.addEventListener("click", another);
 el("course").addEventListener("click", change);
+el("enemies").addEventListener("click", disarm);
 el("invert").addEventListener("click", () => flip("invert"));
 el("lean").addEventListener("click", () => {
   input.tilt.toggle();
@@ -521,7 +546,7 @@ const win = (): void => {
 const setBest = (): void => {
   if (flight.distance <= best) return;
   best = flight.distance;
-  localStorage.setItem(RECORD[course], String(Math.round(best)));
+  localStorage.setItem(recordKey(), String(Math.round(best)));
 };
 
 const DOWN = { bolt: "ENEMY DOWN", rock: "ENEMY CRASHED", ship: "ENEMY RAMMED" };
@@ -726,6 +751,7 @@ const tick = (dt: number): void => {
     else if (k === "map" || k === "next") enterMap();
     else if (k === "other") another();
     else if (k === "course") change();
+    else if (k === "enemies") disarm();
     else if (k === "pause") {
       if (mode === "playing" && flight.alive) setMode("paused");
       else if (mode === "paused") setMode("playing");

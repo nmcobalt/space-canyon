@@ -7,7 +7,7 @@ import { axisOf, curve, deadOf, guess, hatOf, isDown, isStick, load, rollsOf, sa
 import { Tilt } from "./tilt";
 import { Touch } from "./touch";
 
-export type MenuKey = "accept" | "other" | "pause" | "invert" | "mute" | "back" | "course" | "hangar" | "up" | "down" | "left" | "right" | "prev" | "next" | "map";
+export type MenuKey = "accept" | "other" | "pause" | "invert" | "mute" | "back" | "course" | "hangar" | "up" | "down" | "left" | "right" | "prev" | "next" | "map" | "enemies";
 
 const ARROWS: Record<string, MenuKey> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
 
@@ -98,7 +98,7 @@ export class Input {
         if (this.flying) this.moused = false;
       }
       this.usingPad = this.usingStick = this.usingTouch = false;
-      const menu: Record<string, MenuKey> = { Escape: "pause", KeyP: "pause", KeyI: "invert", KeyM: "mute", KeyN: "other", KeyC: "course", KeyH: "hangar", KeyG: "map", ...ARROWS };
+      const menu: Record<string, MenuKey> = { Escape: "pause", KeyP: "pause", KeyI: "invert", KeyM: "mute", KeyN: "other", KeyC: "course", KeyH: "hangar", KeyG: "map", KeyE: "enemies", ...ARROWS };
       // In flight a key does what the pilot has put on it, and nothing else.
       const m = !this.flying || !job ? menu[e.code] : undefined;
       if (m) this.pressed.push(m);

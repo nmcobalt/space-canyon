@@ -104,6 +104,7 @@ export class Hunt {
 
   step(dt: number): void {
     const { prey } = this;
+    if (prey.world.peace) return;
     if (prey.alive && prey.distance > this.next && prey.world.course.open(prey.distance) && !this.foes.some((r) => !r.guard)) this.arrive();
     this.post();
     for (const r of [...this.foes]) this.move(dt, r);

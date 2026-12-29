@@ -9,6 +9,7 @@ This is an early version, put online to hear what you think: what was fun, what 
 ## What is in it
 
 - **Six courses:** a red canyon, a channel on a moon, a passage through polar ice, a cave, and a giant spaceship, along its outside and inside it. Each is 8 to 10 km long and different every time. There are guns on the walls, missiles, other pilots, tunnels that lead off and come back, and a ring of guards round the core.
+- **With or without enemies:** "Enemies" in the menu takes away every gun, missile, guard and other pilot. The course stays the same, and all there is to destroy is the core at its end. Such flights have records of their own.
 - **Hangar:** what you earn on the way buys other ships, shields, engines, boost, weapons, flares and modules.
 - **Galaxy map:** the real stars within 50 light years of the Sun, with the planets that are known. Farther out it pays more, and it is more dangerous.
 
@@ -32,7 +33,7 @@ A keyboard and mouse, a gamepad, a joystick, or a phone or tablet. Connect a gam
 
 The mouse is a stick that stays where it is put: moving it pushes a white dot out of the middle of the glass, and the nose goes that way, the harder the farther out the dot is. Back in the middle the ship flies straight on. "Mouse steers" in the menu sets how far the mouse has to go, or that it only fires, and I turns up and down round. Esc gives the pointer back and pauses.
 
-In the menu: Enter or A flies, H or LB is the hangar, G or RB the galaxy map, C or X the next course, M the sound.
+In the menu: Enter or A flies, H or LB is the hangar, G or RB the galaxy map, C or X the next course, E turns the enemies off and on, M the sound.
 
 ### Phone and tablet
 
@@ -57,7 +58,7 @@ npm install
 npm run dev
 ```
 
-It opens at http://localhost:5200. `?seed=42` in the address always gives the same canyon, and `&course=` picks the course: `canyon`, `moon`, `ice`, `cave`, `trench` or `shaft`.
+It opens at http://localhost:5200. `?seed=42` in the address always gives the same canyon, and `&course=` picks the course: `canyon`, `moon`, `ice`, `cave`, `trench` or `shaft`. `&enemies=0` flies it without enemies.
 
 `npm run phone` opens it to other devices in the same Wi-Fi and prints the address for them. Phones tell how they are turned only to a page that came over https: put a certificate into `.cert/key.pem` and `.cert/cert.pem` for that. `?touch` shows on a computer what a phone shows, and `?light=0` draws everything on a phone too.
 

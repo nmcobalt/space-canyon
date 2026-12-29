@@ -96,6 +96,8 @@ const GRACE = 0.28;
 const MEET = 380;
 /** Seconds of flying the wrong way before the warning comes: enough for a turn. */
 export const ASTRAY = 0.7;
+/** Metres before the beginning at which the way back ends, where there are no guns to end it. */
+const LEAVE = 500;
 /** Radians off the mark at which the guns still help. */
 export const ASSIST = 0.045;
 
@@ -257,6 +259,10 @@ export class Flight implements Target {
     const aside = this.pos.x - course.centre(d);
     const far = Math.abs(aside) - course.leash(d);
     if (far > 0 && !this.safe && !this.world.within(this.pos)) this.vel.x -= Math.sign(aside) * far * 1.5 * dt;
+
+    // Where nobody waits for whoever leaves by the way they came, the air holds them back before the ground ends.
+    const behind = -LEAVE - d;
+    if (behind > 0 && this.world.peace && !this.safe) this.vel.z -= behind * 1.5 * dt;
 
     this.pos.addScaledVector(this.vel, dt);
     this.distance = Math.min(course.length, Math.max(this.distance, -this.pos.z));

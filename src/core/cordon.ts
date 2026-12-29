@@ -72,6 +72,7 @@ export class Cordon {
   }
 
   step(dt: number): void {
+    if (this.prey.world.peace) return;
     this.far(dt);
     const { prey } = this;
     const { course, seed } = prey.world;

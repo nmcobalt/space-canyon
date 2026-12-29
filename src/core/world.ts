@@ -62,12 +62,14 @@ export class World {
     readonly bare = false,
     /** Easier all along: see `easy` in course.ts. */
     easy = false,
+    /** Nobody shoots: no guns, no guards and no other pilots. All there is to destroy is the core. */
+    readonly peace = false,
   ) {
     // Far from home too.
     if (easy) danger *= 0.4;
     this.course = kind === "trench" ? new Trench(seed, danger, undefined, easy) : kind === "shaft" ? new Shaft(seed, danger, easy) : kind === "cave" ? new Cave(seed, danger, easy) : new Canyon(seed, danger, kind === "canyon" ? "desert" : kind, easy);
     this.core = new Core(this.course);
-    this.gate = gateOf(this.course);
+    this.gate = peace ? [] : gateOf(this.course);
     const { course } = this;
     this.lids = course instanceof Canyon ? course.covers.map((c) => new Lid(course, c)) : [];
     this.tunnels = [...(this.course instanceof Canyon ? tunnelsOf(this.course) : []), ...loopsOf(this.course, course instanceof Canyon)];
@@ -88,6 +90,8 @@ export class World {
       const often = 0.08 + 0.16 * course.difficulty(k * SEGMENT);
       if (k >= QUIET) p.mounts.forEach((m, i) => (m.rocket = hash01(this.seed + 98, k, i) < often));
       if (k === course.last) p.mounts = this.core.mounts;
+      // Taken away last, so that all the rest stands where it always does.
+      if (this.peace) p.mounts = [];
       if (k < 0) p.boxes = this.gate.map((g) => g.base).filter((b) => Math.floor(-b.z / SEGMENT) === k);
       this.parts.set(k, p);
     }
